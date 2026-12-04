@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-02T23:39:41.672563",
-  "date": "2026-12-02",
-  "scan_id": "aa7f1f42",
+  "generated_at": "2026-12-04T02:44:48.514366",
+  "date": "2026-12-04",
+  "scan_id": "d97c7f04",
   "debt_score": 100,
   "total_items": 18,
   "critical": 0,
@@ -53,8 +53,8 @@
     {
       "rank": 5,
       "category": "complexity",
-      "description": "High complexity (score=10): scan_complexity (complexity=10)",
-      "file_path": "src/techdebt/scanners/complexity.py",
+      "description": "High complexity (score=10): scan_todos (complexity=10)",
+      "file_path": "src/techdebt/scanners/todos.py",
       "severity": "medium",
       "estimated_hours": 5.0,
       "business_value": "Reduces incident blast radius and improves onboarding speed",
