@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
-from typing import Optional
 
 
 class DebtItem(BaseModel):
@@ -66,7 +65,7 @@ class DebtSummary(BaseModel):
     complexity_hotspots: int = 0
     todo_count: int = 0
     stale_dependencies: int = 0
-    narrative: Optional[str] = None
+    narrative: str | None = None
 
 
 class RoadmapItem(BaseModel):

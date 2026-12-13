@@ -2,7 +2,9 @@
 
 import tempfile
 from pathlib import Path
+
 from fastapi.testclient import TestClient
+
 from techdebt.api.main import app
 
 client = TestClient(app)

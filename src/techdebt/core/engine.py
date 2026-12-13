@@ -6,9 +6,9 @@ import uuid
 from pathlib import Path
 
 from techdebt.models.debt import DebtItem, DebtSummary, RoadmapItem
-from techdebt.scanners.complexity import scan_complexity, complexity_to_debt_items
+from techdebt.scanners.complexity import complexity_to_debt_items, scan_complexity
+from techdebt.scanners.dependencies import dependencies_to_debt_items, scan_dependencies
 from techdebt.scanners.todos import scan_todos, todos_to_debt_items
-from techdebt.scanners.dependencies import scan_dependencies, dependencies_to_debt_items
 
 SEVERITY_WEIGHTS = {"critical": 40, "high": 20, "medium": 8, "low": 2}
 SEVERITY_HOURS = {"critical": 8.0, "high": 4.0, "medium": 2.0, "low": 0.5}
@@ -20,7 +20,9 @@ BUSINESS_VALUE = {
 }
 
 
-def scan_repo(repo_path: Path, repo_name: str, config: object) -> tuple[str, list[DebtItem], DebtSummary]:
+def scan_repo(
+    repo_path: Path, repo_name: str, config: object
+) -> tuple[str, list[DebtItem], DebtSummary]:
     """Run all scanners against a repository and return debt inventory."""
     scan_id = str(uuid.uuid4())[:8]
 
@@ -37,8 +39,9 @@ def scan_repo(repo_path: Path, repo_name: str, config: object) -> tuple[str, lis
     items.extend(todos_to_debt_items(todos))
     items.extend(dependencies_to_debt_items(deps))
 
-    summary = _compute_summary(scan_id, repo_name, str(repo_path), items,
-                                len(complexity_hotspots), len(todos), len(deps))
+    summary = _compute_summary(
+        scan_id, repo_name, str(repo_path), items, len(complexity_hotspots), len(todos), len(deps)
+    )
     return scan_id, items, summary
 
 
@@ -81,7 +84,9 @@ def _compute_summary(
 def build_roadmap(items: list[DebtItem], max_items: int = 20) -> list[RoadmapItem]:
     """Build a prioritized tech debt payoff roadmap."""
     severity_order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
-    sorted_items = sorted(items, key=lambda x: (severity_order.get(x.severity, 3), -x.estimated_hours))
+    sorted_items = sorted(
+        items, key=lambda x: (severity_order.get(x.severity, 3), -x.estimated_hours)
+    )
 
     roadmap = []
     sprint = 1
@@ -94,15 +99,19 @@ def build_roadmap(items: list[DebtItem], max_items: int = 20) -> list[RoadmapIte
             sprint_hours = 0.0
 
         sprint_hours += item.estimated_hours
-        roadmap.append(RoadmapItem(
-            rank=rank,
-            category=item.category,
-            description=item.description,
-            file_path=item.file_path,
-            severity=item.severity,
-            estimated_hours=item.estimated_hours,
-            business_value=BUSINESS_VALUE.get(item.category, "Improves codebase maintainability"),
-            recommended_sprint=sprint,
-        ))
+        roadmap.append(
+            RoadmapItem(
+                rank=rank,
+                category=item.category,
+                description=item.description,
+                file_path=item.file_path,
+                severity=item.severity,
+                estimated_hours=item.estimated_hours,
+                business_value=BUSINESS_VALUE.get(
+                    item.category, "Improves codebase maintainability"
+                ),
+                recommended_sprint=sprint,
+            )
+        )
 
     return roadmap

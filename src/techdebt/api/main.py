@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from techdebt.core.config import DebtConfig
-from techdebt.core.engine import scan_repo, build_roadmap
+from techdebt.core.engine import build_roadmap, scan_repo
 from techdebt.core.narrator import generate_debt_narrative
-from techdebt.models.debt import DebtSummary, RoadmapItem
+from techdebt.models.debt import DebtSummary
 
 app = FastAPI(
     title="TechDebtLedger",
@@ -120,6 +121,7 @@ def get_narrative(scan_id: str) -> dict:
 
 def run() -> None:
     import uvicorn
+
     uvicorn.run("techdebt.api.main:app", host=config.host, port=config.port, reload=False)
 
 

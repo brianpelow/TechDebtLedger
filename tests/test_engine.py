@@ -2,8 +2,9 @@
 
 import tempfile
 from pathlib import Path
+
 from techdebt.core.config import DebtConfig
-from techdebt.core.engine import scan_repo, build_roadmap
+from techdebt.core.engine import build_roadmap, scan_repo
 from techdebt.models.debt import DebtItem
 
 
@@ -32,12 +33,30 @@ def test_build_roadmap_empty() -> None:
 
 def test_build_roadmap_prioritizes_critical() -> None:
     items = [
-        DebtItem(id="1", category="complexity", file_path="a.py",
-                 description="low item", severity="low", estimated_hours=0.5),
-        DebtItem(id="2", category="annotated_debt", file_path="b.py",
-                 description="critical item", severity="critical", estimated_hours=8.0),
-        DebtItem(id="3", category="dependency", file_path="c.py",
-                 description="high item", severity="high", estimated_hours=4.0),
+        DebtItem(
+            id="1",
+            category="complexity",
+            file_path="a.py",
+            description="low item",
+            severity="low",
+            estimated_hours=0.5,
+        ),
+        DebtItem(
+            id="2",
+            category="annotated_debt",
+            file_path="b.py",
+            description="critical item",
+            severity="critical",
+            estimated_hours=8.0,
+        ),
+        DebtItem(
+            id="3",
+            category="dependency",
+            file_path="c.py",
+            description="high item",
+            severity="high",
+            estimated_hours=4.0,
+        ),
     ]
     roadmap = build_roadmap(items)
     assert roadmap[0].severity == "critical"
@@ -46,8 +65,14 @@ def test_build_roadmap_prioritizes_critical() -> None:
 
 def test_build_roadmap_assigns_sprints() -> None:
     items = [
-        DebtItem(id=str(i), category="complexity", file_path="a.py",
-                 description=f"item {i}", severity="high", estimated_hours=6.0)
+        DebtItem(
+            id=str(i),
+            category="complexity",
+            file_path="a.py",
+            description=f"item {i}",
+            severity="high",
+            estimated_hours=6.0,
+        )
         for i in range(5)
     ]
     roadmap = build_roadmap(items)
