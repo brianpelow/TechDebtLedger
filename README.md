@@ -41,7 +41,7 @@ the blast radius of incidents.
 ## Quick start
 
 ```bash
-pip install TechDebtLedger
+pip install git+https://github.com/brianpelow/TechDebtLedger
 
 tech-debt-ledger
 # API at http://localhost:8000

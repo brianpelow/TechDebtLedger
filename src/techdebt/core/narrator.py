@@ -36,7 +36,7 @@ Use language appropriate for engineering leadership in a regulated {industry} en
 Be specific, practical, and connect debt to delivery risk and compliance implications."""
 
         message = client.chat.completions.create(
-            model="meta-llama/llama-3.1-8b-instruct:free",
+            model="openrouter/free",
             max_tokens=500,
             messages=[{"role": "user", "content": prompt}],
         )
