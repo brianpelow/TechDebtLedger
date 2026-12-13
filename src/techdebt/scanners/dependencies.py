@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from techdebt.models.debt import DependencyDebt, DebtItem
+
+from techdebt.models.debt import DebtItem, DependencyDebt
 
 
 def scan_dependencies(repo_path: Path) -> list[DependencyDebt]:
@@ -37,10 +38,14 @@ def _scan_pyproject(path: Path) -> list[DependencyDebt]:
             try:
                 major = int(parts[0])
                 if major < 2:
-                    debts.append(DependencyDebt(
-                        name=name, current_version=version,
-                        age_days=400, severity="medium",
-                    ))
+                    debts.append(
+                        DependencyDebt(
+                            name=name,
+                            current_version=version,
+                            age_days=400,
+                            severity="medium",
+                        )
+                    )
             except (ValueError, IndexError):
                 pass
     except Exception:
@@ -61,10 +66,14 @@ def _scan_requirements(path: Path) -> list[DependencyDebt]:
                     try:
                         year = int(version_parts[0])
                         if year < 2024:
-                            debts.append(DependencyDebt(
-                                name=name, current_version=version,
-                                age_days=500, severity="medium",
-                            ))
+                            debts.append(
+                                DependencyDebt(
+                                    name=name,
+                                    current_version=version,
+                                    age_days=500,
+                                    severity="medium",
+                                )
+                            )
                     except (ValueError, IndexError):
                         pass
     except Exception:
@@ -76,6 +85,7 @@ def _scan_package_json(path: Path) -> list[DependencyDebt]:
     debts = []
     try:
         import json
+
         data = json.loads(path.read_text(errors="ignore"))
         deps = {**data.get("dependencies", {}), **data.get("devDependencies", {})}
         for name, version in list(deps.items())[:20]:
@@ -84,10 +94,14 @@ def _scan_package_json(path: Path) -> list[DependencyDebt]:
             try:
                 major = int(parts[0])
                 if major == 0:
-                    debts.append(DependencyDebt(
-                        name=name, current_version=version_clean,
-                        age_days=400, severity="low",
-                    ))
+                    debts.append(
+                        DependencyDebt(
+                            name=name,
+                            current_version=version_clean,
+                            age_days=400,
+                            severity="low",
+                        )
+                    )
             except (ValueError, IndexError):
                 pass
     except Exception:
@@ -98,13 +112,17 @@ def _scan_package_json(path: Path) -> list[DependencyDebt]:
 def dependencies_to_debt_items(deps: list[DependencyDebt]) -> list[DebtItem]:
     items = []
     for i, d in enumerate(deps):
-        items.append(DebtItem(
-            id=f"dep-{i}",
-            category="dependency",
-            file_path="pyproject.toml",
-            line_number=0,
-            description=f"Stale dependency: {d.name}=={d.current_version} (~{d.age_days} days old)",
-            severity=d.severity,
-            estimated_hours=0.5,
-        ))
+        items.append(
+            DebtItem(
+                id=f"dep-{i}",
+                category="dependency",
+                file_path="pyproject.toml",
+                line_number=0,
+                description=(
+                    f"Stale dependency: {d.name}=={d.current_version} (~{d.age_days} days old)"
+                ),
+                severity=d.severity,
+                estimated_hours=0.5,
+            )
+        )
     return items

@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).parent.parent
 def self_scan() -> None:
     """Scan this repo and save the debt report."""
     from techdebt.core.config import DebtConfig
-    from techdebt.core.engine import scan_repo, build_roadmap
+    from techdebt.core.engine import build_roadmap, scan_repo
 
     config = DebtConfig()
     scan_id, items, summary = scan_repo(REPO_ROOT, "TechDebtLedger", config)
@@ -49,7 +49,9 @@ def refresh_changelog() -> None:
     today = date.today().isoformat()
     content = changelog.read_text()
     if today not in content:
-        content = content.replace("## [Unreleased]", f"## [Unreleased]\n\n_Last checked: {today}_", 1)
+        content = content.replace(
+            "## [Unreleased]", f"## [Unreleased]\n\n_Last checked: {today}_", 1
+        )
         changelog.write_text(content)
     print("[agent] Refreshed CHANGELOG timestamp")
 

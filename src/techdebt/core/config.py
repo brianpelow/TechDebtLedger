@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+
 from pydantic import BaseModel, Field
 
 
@@ -17,7 +18,7 @@ class DebtConfig(BaseModel):
     port: int = Field(8000, description="API server port")
 
     @classmethod
-    def from_env(cls) -> "DebtConfig":
+    def from_env(cls) -> DebtConfig:
         return cls(
             industry=os.environ.get("DEBT_INDUSTRY", "fintech"),
         )

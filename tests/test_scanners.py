@@ -2,9 +2,10 @@
 
 import tempfile
 from pathlib import Path
-from techdebt.scanners.complexity import scan_complexity, complexity_to_debt_items
+
+from techdebt.scanners.complexity import complexity_to_debt_items, scan_complexity
+from techdebt.scanners.dependencies import scan_dependencies
 from techdebt.scanners.todos import scan_todos, todos_to_debt_items
-from techdebt.scanners.dependencies import scan_dependencies, dependencies_to_debt_items
 
 
 def test_complexity_scan_empty_dir() -> None:
@@ -81,7 +82,7 @@ def test_complexity_to_debt_items() -> None:
         path = Path(tmpdir) / "complex.py"
         path.write_text("""
 def f(x):
-    if x: 
+    if x:
         if x > 1:
             if x > 2:
                 for i in range(x):
