@@ -7,15 +7,19 @@ from pathlib import Path
 
 from techdebt.models.debt import ComplexityHotspot, DebtItem
 
+SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "dist", "build", "__pycache__"}
+
 
 def scan_complexity(
     repo_path: Path, threshold: int = 10, max_files: int = 200
 ) -> list[ComplexityHotspot]:
     """Scan Python files for cyclomatic complexity hotspots."""
     hotspots = []
-    py_files = [
-        f for f in repo_path.rglob("*.py") if ".venv" not in f.parts and ".git" not in f.parts
-    ][:max_files]
+    py_files = sorted(
+        f
+        for f in repo_path.rglob("*.py")
+        if not SKIP_DIRS.intersection(f.relative_to(repo_path).parts)
+    )[:max_files]
 
     for file_path in py_files:
         try:
@@ -45,12 +49,12 @@ def scan_complexity(
                         file_path=str(file_path.relative_to(repo_path)),
                         complexity_score=max_score,
                         function_count=len(functions),
-                        avg_function_length=round(avg_score, 1),
+                        avg_complexity=round(avg_score, 1),
                         long_functions=long_fns[:5],
                     )
                 )
-        except Exception:
-            pass
+        except (OSError, SyntaxError, ValueError):
+            continue
 
     return sorted(hotspots, key=lambda h: h.complexity_score, reverse=True)
 
@@ -91,10 +95,11 @@ def _cyclomatic_complexity(node: ast.FunctionDef | ast.AsyncFunctionDef) -> int:
             child,
             (
                 ast.If,
+                ast.IfExp,
+                ast.AsyncFor,
                 ast.While,
                 ast.For,
                 ast.ExceptHandler,
-                ast.With,
                 ast.Assert,
                 ast.comprehension,
             ),

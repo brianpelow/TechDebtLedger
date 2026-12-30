@@ -10,8 +10,8 @@
 
 `TechDebtLedger` scans your codebase and produces a prioritized, data-driven
 tech debt payoff roadmap. It identifies complexity hotspots, annotated debt
-items (TODO/FIXME/HACK), outdated dependencies, and duplication density —
-then ranks them by estimated remediation value.
+items (TODO/FIXME/HACK) and unpinned dependencies, then ranks them by severity
+and estimated effort. Every finding comes from a fixed rule over the source.
 
 Built for engineering leaders in regulated financial services and manufacturing
 where unmanaged tech debt creates audit risk, slows delivery, and increases
@@ -35,8 +35,7 @@ the blast radius of incidents.
 |----------|--------|-----------------|
 | Complexity hotspots | Cyclomatic complexity > threshold | High |
 | Annotated debt | TODO/FIXME/HACK/XXX comments | Medium |
-| Dependency age | Packages > 12 months since release | Medium |
-| Duplication | Repeated code blocks > 10 lines | Low |
+| Unpinned dependencies | No exact version and no lock file | Low |
 
 ## Quick start
 
@@ -52,11 +51,14 @@ curl -X POST http://localhost:8000/scan \
   -d "{\"repo_path\": \"./my-service\", \"name\": \"my-service\"}"
 ```
 
+The scanner does not look up package age or advisories. Use `pip-audit`, `npm audit` or an SCA tool for those. The service reads any path it is given and has no authentication, so it binds to localhost by default.
+
 ## Configuration
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `ANTHROPIC_API_KEY` | For AI debt narratives | No |
+| `OPENROUTER_API_KEY` | Lets a model write the narrative | No |
+| `DEBT_HOST` | Bind address, default `127.0.0.1` | No |
 | `DEBT_INDUSTRY` | Industry context | No |
 
 ## Contributing

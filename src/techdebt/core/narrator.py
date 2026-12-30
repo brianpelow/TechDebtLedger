@@ -9,7 +9,7 @@ from techdebt.models.debt import DebtSummary
 
 def generate_debt_narrative(summary: DebtSummary, industry: str = "fintech") -> str:
     """Generate an executive tech debt narrative using Claude."""
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
+    api_key = os.environ.get("OPENROUTER_API_KEY")
     if not api_key:
         return _fallback_narrative(summary, industry)
 
@@ -26,7 +26,7 @@ Total debt items: {summary.total_items}
 Critical: {summary.critical_items} | High: {summary.high_items} | Medium: {summary.medium_items} | Low: {summary.low_items}
 Complexity hotspots: {summary.complexity_hotspots}
 Annotated debt items (TODO/FIXME): {summary.todo_count}
-Stale dependencies: {summary.stale_dependencies}
+Unpinned dependencies: {summary.unpinned_dependencies}
 Estimated remediation: {summary.estimated_remediation_hours} hours
 
 Write a 3-paragraph executive summary that:
@@ -42,7 +42,7 @@ Be specific, practical, and connect debt to delivery risk and compliance implica
             max_tokens=500,
             messages=[{"role": "user", "content": prompt}],
         )
-        return message.choices[0].message.content
+        return message.choices[0].message.content or _fallback_narrative(summary, industry)
 
     except Exception:
         return _fallback_narrative(summary, industry)
@@ -64,7 +64,7 @@ The codebase contains {summary.total_items} debt items requiring approximately
 
 {"**Immediate action required**: " + str(summary.critical_items) + " critical items were identified that pose significant delivery and compliance risk." if summary.critical_items > 0 else "No critical debt items were identified."}
 {summary.complexity_hotspots} complexity hotspots increase incident blast radius and slow onboarding.
-{summary.stale_dependencies} stale dependencies may carry unpatched CVEs - a compliance risk in {industry} environments.
+{summary.unpinned_dependencies} dependencies have no pinned version, so builds are not reproducible.
 
 **Recommended approach**: Address critical and high severity items in the next sprint ({summary.critical_items + summary.high_items} items, ~{round((summary.critical_items * 8 + summary.high_items * 4), 0)} hours).
 Schedule medium severity items over the following two sprints. Establish a debt budget of 20% of engineering capacity to prevent accumulation.

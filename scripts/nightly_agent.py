@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -23,7 +23,7 @@ def self_scan() -> None:
     roadmap = build_roadmap(items, max_items=10)
 
     report = {
-        "generated_at": datetime.utcnow().isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "date": date.today().isoformat(),
         "scan_id": scan_id,
         "debt_score": summary.debt_score,

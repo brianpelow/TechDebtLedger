@@ -16,7 +16,7 @@ SEVERITY_HOURS = {"critical": 8.0, "high": 4.0, "medium": 2.0, "low": 0.5}
 BUSINESS_VALUE = {
     "complexity": "Reduces incident blast radius and improves onboarding speed",
     "annotated_debt": "Addresses known issues before they become incidents",
-    "dependency": "Reduces CVE exposure and maintains supportability",
+    "dependency": "Makes builds reproducible and dependency reviews possible",
 }
 
 
@@ -77,7 +77,7 @@ def _compute_summary(
         estimated_remediation_hours=round(total_hours, 1),
         complexity_hotspots=hotspot_count,
         todo_count=todo_count,
-        stale_dependencies=dep_count,
+        unpinned_dependencies=dep_count,
     )
 
 
