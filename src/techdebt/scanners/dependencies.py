@@ -1,128 +1,88 @@
-"""Dependency age and CVE scanner."""
+"""Dependency hygiene scanner.
+
+Reports only what the manifest shows: dependencies that are not pinned by a lock
+file or an exact version. Package age and known vulnerabilities need a registry
+or advisory lookup, which this scanner does not do and does not guess at.
+"""
 
 from __future__ import annotations
 
+import json
 import re
+import tomllib
 from pathlib import Path
 
 from techdebt.models.debt import DebtItem, DependencyDebt
 
+PYTHON_LOCKS = ("uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock")
+NODE_LOCKS = ("package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock")
+_REQUIREMENT = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*([^;#]*)")
+
 
 def scan_dependencies(repo_path: Path) -> list[DependencyDebt]:
-    """Scan dependency files for stale packages."""
-    debts = []
+    """Find dependencies whose resolved version is not recorded anywhere."""
+    debts: list[DependencyDebt] = []
+    python_locked = any((repo_path / name).exists() for name in PYTHON_LOCKS)
 
     pyproject = repo_path / "pyproject.toml"
-    if pyproject.exists():
-        debts.extend(_scan_pyproject(pyproject))
+    if pyproject.exists() and not python_locked:
+        try:
+            data = tomllib.loads(pyproject.read_text(encoding="utf-8-sig"))
+        except (tomllib.TOMLDecodeError, UnicodeDecodeError):
+            data = {}
+        debts += _unpinned(data.get("project", {}).get("dependencies", []), "pyproject.toml")
 
     requirements = repo_path / "requirements.txt"
     if requirements.exists():
-        debts.extend(_scan_requirements(requirements))
+        debts += _unpinned(
+            requirements.read_text(encoding="utf-8-sig", errors="replace").splitlines(),
+            "requirements.txt",
+        )
 
     package_json = repo_path / "package.json"
-    if package_json.exists():
-        debts.extend(_scan_package_json(package_json))
-
-    return debts
-
-
-def _scan_pyproject(path: Path) -> list[DependencyDebt]:
-    debts = []
-    try:
-        content = path.read_text(errors="ignore")
-        dep_pattern = re.compile(r'"([a-zA-Z0-9_-]+)>=?([\d.]+)"')
-        for match in dep_pattern.finditer(content):
-            name, version = match.group(1), match.group(2)
-            parts = version.split(".")
-            try:
-                major = int(parts[0])
-                if major < 2:
-                    debts.append(
-                        DependencyDebt(
-                            name=name,
-                            current_version=version,
-                            age_days=400,
-                            severity="medium",
-                        )
-                    )
-            except (ValueError, IndexError):
-                pass
-    except Exception:
-        pass
-    return debts
-
-
-def _scan_requirements(path: Path) -> list[DependencyDebt]:
-    debts = []
-    try:
-        for line in path.read_text(errors="ignore").splitlines():
-            line = line.strip()
-            if "==" in line:
-                parts = line.split("==")
-                if len(parts) == 2:
-                    name, version = parts[0].strip(), parts[1].strip()
-                    version_parts = version.split(".")
-                    try:
-                        year = int(version_parts[0])
-                        if year < 2024:
-                            debts.append(
-                                DependencyDebt(
-                                    name=name,
-                                    current_version=version,
-                                    age_days=500,
-                                    severity="medium",
-                                )
-                            )
-                    except (ValueError, IndexError):
-                        pass
-    except Exception:
-        pass
-    return debts
-
-
-def _scan_package_json(path: Path) -> list[DependencyDebt]:
-    debts = []
-    try:
-        import json
-
-        data = json.loads(path.read_text(errors="ignore"))
+    if package_json.exists() and not any((repo_path / name).exists() for name in NODE_LOCKS):
+        try:
+            data = json.loads(package_json.read_text(encoding="utf-8-sig"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            data = {}
         deps = {**data.get("dependencies", {}), **data.get("devDependencies", {})}
-        for name, version in list(deps.items())[:20]:
-            version_clean = version.lstrip("^~>=")
-            parts = version_clean.split(".")
-            try:
-                major = int(parts[0])
-                if major == 0:
-                    debts.append(
-                        DependencyDebt(
-                            name=name,
-                            current_version=version_clean,
-                            age_days=400,
-                            severity="low",
-                        )
-                    )
-            except (ValueError, IndexError):
-                pass
-    except Exception:
-        pass
+        debts += [
+            DependencyDebt(name=name, constraint=str(spec), manifest="package.json")
+            for name, spec in sorted(deps.items())
+            if not re.fullmatch(r"\d+\.\d+\.\d+\S*", str(spec))
+        ]
     return debts
+
+
+def _unpinned(lines: list[str], manifest: str) -> list[DependencyDebt]:
+    found = []
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith(("#", "-")):
+            continue
+        match = _REQUIREMENT.match(line)
+        if match and "==" not in match.group(2) and "@" not in match.group(2):
+            found.append(
+                DependencyDebt(
+                    name=match.group(1),
+                    constraint=match.group(2).strip() or "any",
+                    manifest=manifest,
+                )
+            )
+    return found
 
 
 def dependencies_to_debt_items(deps: list[DependencyDebt]) -> list[DebtItem]:
-    items = []
-    for i, d in enumerate(deps):
-        items.append(
-            DebtItem(
-                id=f"dep-{i}",
-                category="dependency",
-                file_path="pyproject.toml",
-                line_number=0,
-                description=(
-                    f"Stale dependency: {d.name}=={d.current_version} (~{d.age_days} days old)"
-                ),
-                severity=d.severity,
-                estimated_hours=0.5,
-            )
+    """Convert dependency debt to debt items."""
+    return [
+        DebtItem(
+            id=f"dep-{i}",
+            category="dependency",
+            file_path=d.manifest,
+            line_number=0,
+            description=f"Unpinned dependency: {d.name} ({d.constraint}), no lock file entry",
+            severity=d.severity,
+            estimated_hours=0.5,
         )
-    return items
+        for i, d in enumerate(deps)
+    ]

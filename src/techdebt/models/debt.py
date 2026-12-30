@@ -24,7 +24,7 @@ class ComplexityHotspot(BaseModel):
     file_path: str
     complexity_score: int
     function_count: int
-    avg_function_length: float
+    avg_complexity: float
     long_functions: list[str] = Field(default_factory=list)
 
 
@@ -42,10 +42,8 @@ class DependencyDebt(BaseModel):
     """An outdated dependency."""
 
     name: str
-    current_version: str
-    latest_version: str = ""
-    age_days: int = 0
-    has_known_cve: bool = False
+    constraint: str = "any"
+    manifest: str = ""
     severity: str = "low"
 
 
@@ -64,7 +62,7 @@ class DebtSummary(BaseModel):
     estimated_remediation_hours: float = 0.0
     complexity_hotspots: int = 0
     todo_count: int = 0
-    stale_dependencies: int = 0
+    unpinned_dependencies: int = 0
     narrative: str | None = None
 
 

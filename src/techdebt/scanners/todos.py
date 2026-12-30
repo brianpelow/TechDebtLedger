@@ -6,10 +6,10 @@ import re
 from pathlib import Path
 
 from techdebt.models.debt import DebtItem, TodoItem
+from techdebt.scanners.complexity import SKIP_DIRS
 
 TODO_PATTERN = re.compile(
-    r"#\s*(TODO|FIXME|HACK|XXX|BUG|DEBT|NOQA)[\s:]*(.+)",
-    re.IGNORECASE,
+    r"(?:#|//|/\*)\s*(TODO|FIXME|HACK|XXX|BUG|DEBT)\b[\s:]*(.*)"
 )
 
 SEVERITY_MAP = {
@@ -19,7 +19,6 @@ SEVERITY_MAP = {
     "HACK": "medium",
     "XXX": "medium",
     "TODO": "low",
-    "NOQA": "low",
 }
 
 EXTENSIONS = {".py", ".ts", ".js", ".go", ".java", ".cs", ".rb"}
@@ -28,15 +27,13 @@ EXTENSIONS = {".py", ".ts", ".js", ".go", ".java", ".cs", ".rb"}
 def scan_todos(repo_path: Path, max_files: int = 200) -> list[TodoItem]:
     """Scan source files for annotated debt comments."""
     todos = []
-    files = [
+    files = sorted(
         f
         for f in repo_path.rglob("*")
-        if f.is_file()
-        and f.suffix in EXTENSIONS
-        and ".git" not in f.parts
-        and ".venv" not in f.parts
-        and "node_modules" not in f.parts
-    ][:max_files]
+        if f.suffix in EXTENSIONS
+        and f.is_file()
+        and not SKIP_DIRS.intersection(f.relative_to(repo_path).parts)
+    )[:max_files]
 
     for file_path in files:
         try:
@@ -52,8 +49,8 @@ def scan_todos(repo_path: Path, max_files: int = 200) -> list[TodoItem]:
                             message=match.group(2).strip()[:200],
                         )
                     )
-        except Exception:
-            pass
+        except OSError:
+            continue
 
     return todos
 

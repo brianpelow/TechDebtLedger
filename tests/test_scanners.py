@@ -94,3 +94,21 @@ def f(x):
             items = complexity_to_debt_items(hotspots)
             assert len(items) > 0
             assert items[0].category == "complexity"
+
+
+def test_dependency_findings_state_only_what_the_manifest_shows(tmp_path: Path) -> None:
+    (tmp_path / "requirements.txt").write_text("requests==2.32.0\nhttpx>=0.27\n# note\n-r x.txt\n")
+    debts = scan_dependencies(tmp_path)
+    assert [(d.name, d.constraint) for d in debts] == [("httpx", ">=0.27")]
+
+
+def test_a_lock_file_pins_pyproject_dependencies(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text('[project]\ndependencies = ["rich>=13"]\n')
+    assert [d.name for d in scan_dependencies(tmp_path)] == ["rich"]
+    (tmp_path / "uv.lock").write_text("")
+    assert scan_dependencies(tmp_path) == []
+
+
+def test_todos_in_slash_comments(tmp_path: Path) -> None:
+    (tmp_path / "a.ts").write_text("// TODO: remove\nconst todo = 1;\n")
+    assert [t.tag for t in scan_todos(tmp_path)] == ["TODO"]

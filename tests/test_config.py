@@ -7,7 +7,6 @@ def test_config_defaults() -> None:
     config = DebtConfig()
     assert config.industry == "fintech"
     assert config.complexity_threshold == 10
-    assert config.dependency_age_days == 365
     assert config.max_files == 200
 
 
