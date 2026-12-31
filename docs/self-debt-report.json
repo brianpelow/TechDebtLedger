@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-30T08:52:36.619381",
-  "date": "2026-12-30",
-  "scan_id": "2be7aa86",
+  "generated_at": "2026-12-31T08:51:16.065323+00:00",
+  "date": "2026-12-31",
+  "scan_id": "e300d21b",
   "debt_score": 100,
-  "total_items": 18,
+  "total_items": 10,
   "critical": 0,
   "high": 4,
-  "medium": 11,
-  "low": 3,
-  "estimated_hours": 20.0,
+  "medium": 2,
+  "low": 4,
+  "estimated_hours": 12.0,
   "top_roadmap_items": [
     {
       "rank": 1,
@@ -53,10 +53,10 @@
     {
       "rank": 5,
       "category": "complexity",
-      "description": "High complexity (score=10): scan_complexity (complexity=10)",
-      "file_path": "src/techdebt/scanners/complexity.py",
+      "description": "High complexity (score=11): scan_dependencies (complexity=11)",
+      "file_path": "src/techdebt/scanners/dependencies.py",
       "severity": "medium",
-      "estimated_hours": 5.0,
+      "estimated_hours": 5.5,
       "business_value": "Reduces incident blast radius and improves onboarding speed",
       "recommended_sprint": 1
     }
